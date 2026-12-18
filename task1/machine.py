@@ -17,5 +17,8 @@ class TaskMachine(Machine):
         elif op == "st":
             offset, address_reg, source = args
             self.memory.write(self.regs[address_reg] + offset, self.regs[source])
+        elif op == "abs":
+            destination_address_reg, source_reg = args
+            self.memory.write(self.regs[destination_address_reg], abs(self.regs[source_reg]))
         else:
             super().execute(op, args)
