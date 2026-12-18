@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Практическая работа №4 — WebAssembly</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 16px/1.5 system-ui, sans-serif; background: #f3f5f8; color: #172335; margin: 0; }
+    main { max-width: 760px; margin: 56px auto; padding: 0 20px; }
+    h1 { font-size: 30px; line-height: 1.15; margin: 0 0 24px; }
+    h2 { font-size: 20px; margin: 0 0 12px; }
+    section { padding: 25px; border: 1px solid #dce2e9; border-radius: 12px; background: white; margin-bottom: 16px; }
+    p { margin: 10px 0 16px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    input { font: inherit; width: 120px; border: 1px solid #aeb8c6; border-radius: 7px; padding: 9px 10px; }
+    button { font: inherit; background: #185eac; border: 0; color: white; padding: 10px 18px; border-radius: 7px; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #8fc0ff; outline-offset: 3px; }
+    output { display: block; min-height: 30px; padding: 12px; margin-top: 16px; background: #edf5fc; color: #173a64; border-radius: 7px; font-size: 20px; font-weight: 600; }
+    #status { font-size: 14px; color: #42604c; margin-top: 10px; }
+    code { font-family: ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Практическая работа №4</h1>
+  <p id="status" role="status">Загрузка модулей WebAssembly…</p>
+  <section>
+    <h2>Задача 10. Сумма от 1 до n</h2>
+    <p>Формула: S = n(n + 1) / 2. Расчёт выполняется функцией <code>S</code> из Wasm.</p>
+    <div class="controls">
+      <label for="n">n =</label>
+      <input id="n" type="number" min="0" max="46340" step="1" value="10">
+      <button id="calculate" disabled>Вычислить</button>
+    </div>
+    <output id="result10" aria-live="polite">—</output>
+  </section>
+  <section>
+    <h2>Задача 11. Сумма введённых чисел</h2>
+    <p>Вводите целые числа по одному. Ввод 0 или отмена завершает цикл; сумма выводится через alert.</p>
+    <button id="start" disabled>Начать ввод</button>
+    <output id="result11" aria-live="polite">—</output>
+  </section>
+</main>
+<script>
+"use strict";
+// Compiled WebAssembly modules are embedded so the page works with file://.
+const triangularBytes = new Uint8Array(__TRIANGULAR_BYTES__);
+const sumBytes = new Uint8Array(__SUM_BYTES__);
+const byId = id => document.getElementById(id);
+let observedSum = 0;
+const imports = {
+  env: {
+    prompt() {
+      while (true) {
+        const raw = window.prompt("Введите целое число (0 — завершить)", "0");
+        if (raw === null) return 0;
+        const s = raw.trim();
+        const value = Number(s);
+        if (/^[+-]?\d+$/.test(s) && Number.isInteger(value) &&
+            value >= -2147483648 && value <= 2147483647 &&
+            observedSum + value >= -2147483648 && observedSum + value <= 2147483647) {
+          observedSum += value;
+          return value;
+        }
+        window.alert("Введите целое число. Число и итоговая сумма должны помещаться в int32.");
+      }
+    },
+    alert(value) {
+      byId("result11").textContent = "Сумма = " + value;
+      window.alert("Сумма = " + value);
+    }
+  }
+};
+async function init() {
+  try {
+    const { instance: wasmInstance } = await WebAssembly.instantiate(triangularBytes);
+    const { instance: sumInstance } = await WebAssembly.instantiate(sumBytes, imports);
+    console.log(wasmInstance.exports.S(10));
+    function calculate() {
+      const field = byId("n");
+      if (field.value === "" || !field.checkValidity()) {
+        byId("result10").textContent = "Введите целое n от 0 до 46340";
+        return;
+      }
+      const n = Number(field.value);
+      byId("result10").textContent = "S(" + n + ") = " + wasmInstance.exports.S(n);
+    }
+    byId("calculate").addEventListener("click", calculate);
+    byId("start").addEventListener("click", () => {
+      observedSum = 0;
+      byId("result11").textContent = "—";
+      sumInstance.exports.sum_input();
+    });
+    calculate();
+    byId("calculate").disabled = false;
+    byId("start").disabled = false;
+    byId("status").textContent = "Модули WebAssembly загружены";
+  } catch (error) {
+    console.error(error);
+    byId("status").textContent = "Ошибка загрузки WebAssembly: " + error.message;
+  }
+}
+init();
+</script>
+</body>
+</html>

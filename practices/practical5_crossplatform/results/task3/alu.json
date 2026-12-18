@@ -1,0 +1,18 @@
+{
+  "start": 1200,
+  "end": 1202,
+  "memory": [
+    {
+      "address": 1200,
+      "value": -1
+    },
+    {
+      "address": 1201,
+      "value": 0
+    },
+    {
+      "address": 1202,
+      "value": 1
+    }
+  ]
+}

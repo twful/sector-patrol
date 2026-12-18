@@ -1,0 +1,7 @@
+(define numbers (array 1 2 3 4 5 6))
+(print "Original:" numbers)
+(print "Map squares:" (map (lambda (x) (* x x)) numbers))
+(print "Filter even:" (filter (lambda (x) (= (mod x 2) 0)) numbers))
+(array-set! numbers 0 10)
+(print "After update:" numbers)
+(print "Length:" (len numbers))

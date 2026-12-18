@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<memory start="1100" end="1107">
+  <cell address="1100" value="8" />
+  <cell address="1101" value="5" />
+  <cell address="1102" value="1" />
+  <cell address="1103" value="0" />
+  <cell address="1104" value="1" />
+  <cell address="1105" value="2" />
+  <cell address="1106" value="7" />
+  <cell address="1107" value="12" />
+</memory>

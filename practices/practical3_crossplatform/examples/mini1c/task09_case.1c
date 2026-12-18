@@ -1,0 +1,5 @@
+// The same variable and system function, with different letter case.
+Число = 10;
+чИСЛО = чиСло + 5;
+сОоБщИтЬ(ЧИСЛО);
+Сообщить("Строки: Регистр сохраняется.");

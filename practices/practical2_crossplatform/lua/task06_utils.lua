@@ -1,0 +1,8 @@
+local utils = require("utils")
+utils.seed(1)
+print("utils.rnd() =", utils.rnd())
+print("utils.hex(255) =", utils.hex(255))
+print("utils.sum({10, 20, 30}) =", utils.sum({10, 20, 30}))
+assert(utils.hex(255) == "0xff")
+assert(utils.sum({10, 20, 30}) == 60)
+print("Task 6: PASS")

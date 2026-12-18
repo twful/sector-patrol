@@ -1,0 +1,8 @@
+(define (factorial-loop n)
+  (define result 1)
+  (for (i 2 (+ n 1))
+    (set! result (* result i)))
+  result)
+(print "factorial(0) =" (factorial-loop 0))
+(print "factorial(5) =" (factorial-loop 5))
+(print "factorial(10) =" (factorial-loop 10))
