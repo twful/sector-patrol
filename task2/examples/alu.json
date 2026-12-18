@@ -1,0 +1,13 @@
+[
+  {"op":"push", "args":[221]},
+  {"op":"push", "args":[3]},
+  {"op":"st", "args":[]},
+  {"op":"push", "args":[190]},
+  {"op":"push", "args":[220]},
+  {"op":"push", "args":[2]},
+  {"op":"pow", "args":[10,1]},
+  {"op":"push", "args":[190]},
+  {"op":"push", "args":[220]},
+  {"op":"push", "args":[5]},
+  {"op":"pow", "args":[11,1]}
+]

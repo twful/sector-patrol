@@ -22,5 +22,14 @@ class TaskMachine(Machine):
             value = self.pop()
             address = self.pop()
             self.memory.write(address, value)
+        elif op == "pow":
+            destination_offset, source_offset = args
+            base = self.pop()
+            exponent_address = self.pop() + source_offset
+            destination_address = self.pop() + destination_offset
+            exponent = self.memory.read(exponent_address)
+            if exponent < 0:
+                raise UVMError("Negative exponent not supported for integer memory")
+            self.memory.write(destination_address, pow(base, exponent))
         else:
             super().execute(op, args)
