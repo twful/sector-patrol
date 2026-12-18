@@ -18,3 +18,11 @@ def check_encoding(test, task, fields, reference):
     code = assemble(program, isa)
     test.assertEqual(disassemble(code, isa), program)
     test.assertEqual(code, b"".join(bytes.fromhex(s) for s in reference))
+
+def execute_example(task, name):
+    from interpreter import make_machine
+    code = assemble(read_source(task, source_path(task, name)), isa_for(task))
+    return make_machine(task, code).run()
+
+def cells(machine, start, size):
+    return [machine.memory.read(i) for i in range(start, start + size)]
