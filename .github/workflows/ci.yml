@@ -1,0 +1,44 @@
+name: Cross-platform verification
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native x86-64 and shipped WebAssembly
+        run: make test
+      - name: Build and verify 32-bit i386 executable
+        run: make architectures
+      - name: Install i386 emulator
+        run: sudo apt-get update && sudo apt-get install -y qemu-user
+      - name: Run 32-bit executable integration tests
+        run: python -m tests.check_i386 --runner qemu-i386
+      - name: Install WebAssembly compiler
+        run: sudo apt-get install -y clang lld
+      - name: Recompile C core with standard Clang and test
+        run: make test-web-rebuild WASM_COMPILER=clang
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-python
+      - name: Build and run native Windows tests
+        shell: msys2 {0}
+        run: make test-native CC=gcc PYTHON=python

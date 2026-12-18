@@ -49,9 +49,6 @@ EMPTY=b"\x40"
 def fallback(source):
     from pycparser import c_parser,c_ast as A
     # The supported C subset has no string/character literals or preprocessor.
-    if '"' in source or "'" in source:
-        # Apostrophes inside comments are removed first.
-        pass
     clean=re.sub(r"/\*[\s\S]*?\*/|//[^\n]*","",source)
     unit=c_parser.CParser().parse(clean)
     arrays, scalars, functions, types, signatures = {},{},{},[],[]

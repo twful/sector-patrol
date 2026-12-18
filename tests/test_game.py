@@ -39,7 +39,7 @@ class CoreTests(unittest.TestCase):
     def test_vm_bounds_and_fuel(self):
         for src,want in [("add\nhalt",-2),("push -1\nloadx\nstore 1\nhalt",-3),
                          ("start:\njmp start",-4),("push 1000000\npush 1\nadd\nstore 1\nhalt",-3),
-                         ("halt",-0)]:
+                         ("halt",0)]:
             with self.subTest(src=src):
                 self.initialise(src)
                 self.assertEqual(self.vm.vm_run(0),want)
