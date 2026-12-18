@@ -1,0 +1,5 @@
+op,arg
+ldi,635
+ld,517
+st,32
+sgn,739
