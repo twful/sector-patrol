@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sector Patrol</title>
+<style>
+:root { color-scheme: dark; font-family: ui-monospace, Consolas, monospace; background:#0b1019; color:#d5e5e9; }
+* { box-sizing:border-box; }
+body { margin:0; }
+main { width:min(820px,100%); margin:0 auto; padding:24px 18px 30px; }
+header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+h1 { font-size:clamp(23px,5vw,36px); letter-spacing:.13em; color:#80e7d6; margin:0; }
+button { font:inherit; font-weight:700; color:#99eadd; background:#152a30; border:1px solid #469c91; padding:10px 17px; border-radius:4px; cursor:pointer; touch-action:none; }
+button:hover, button.active { color:#08181a; background:#83e8d8; }
+button:focus-visible { outline:2px solid #f4ba71; outline-offset:3px; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+.hud { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 13px; border:1px solid #31495b; border-bottom:0; background:#111c28; font-size:clamp(12px,2.4vw,16px); }
+.hud strong { color:#f5ca7a; font-variant-numeric:tabular-nums; }
+.screen { position:relative; border:1px solid #31495b; }
+canvas { display:block; image-rendering:pixelated; background:#101a27; width:100%; aspect-ratio:8/5; }
+.overlay { position:absolute; inset:0; display:grid; place-content:center; text-align:center; background:#08131cbb; padding:14px; pointer-events:none; }
+.overlay[hidden] { display:none; }
+.overlay h2 { margin:0 0 8px; color:#a0eee0; font-size:clamp(18px,5vw,34px); letter-spacing:.08em; }
+.overlay p { margin:0; font-size:clamp(12px,2.5vw,17px); color:#f6cb82; }
+.controls { display:grid; grid-template-columns:1fr 1fr 2fr; gap:10px; margin-top:14px; }
+.controls button { min-height:52px; font-size:17px; user-select:none; -webkit-user-select:none; }
+.instructions { font-size:13px; line-height:1.55; color:#9cb3bf; margin:15px 0 0; }
+#status { color:#a0eee0; min-height:1.4em; margin:9px 0 0; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>SECTOR PATROL</h1>
+<button id="restart" disabled>Начать игру</button>
+</header>
+<div class="hud">
+  <span>СЧЁТ <strong id="score">00</strong></span>
+  <span>ДРОНЫ <strong id="remaining">06</strong></span>
+</div>
+<div class="screen">
+<canvas id="screen" width="640" height="400" aria-label="Игровое поле Sector Patrol"></canvas>
+<div class="overlay" id="overlay"><h2 id="message">SECTOR PATROL</h2><p id="detail">Нажми «Начать игру»</p></div>
+</div>
+<div class="controls">
+<button id="left" aria-label="Движение влево" disabled>◀ ВЛЕВО</button>
+<button id="right" aria-label="Движение вправо" disabled>ВПРАВО ▶</button>
+<button id="fire" aria-label="Выстрел" disabled>ВЫСТРЕЛ</button>
+</div>
+<p class="instructions">Стрелки или A/D — движение · Пробел — выстрел · R — начать заново. На сенсорном экране используй кнопки.</p>
+<p id="status" role="status">Загрузка WebAssembly…</p>
+</main>
+<script>
+"use strict";
+// Both binaries are embedded so file:// works without a web server.
+const wasmBytes = Uint8Array.from(atob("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"), ch=>ch.charCodeAt(0));
+const codeBytes = Uint8Array.from(atob("AgEAAAEAAAAIAAAADRQAAAxAAAACAAAAAQgAAAsAAAANKAAADEAAAAIBAAABAQAACAAAAA08AAAMDAEAAAAAAAEBAAADAQAAAQ8AAAMCAAABDwAAAwMAAAH///8DBAAAAQAAAAMFAAABAAAAAwYAAAEGAAADBwAAAQMAAAMQAAABAQAAAxgAAAEBAAADIAAAAQgAAAMRAAABAwAAAxkAAAEBAAADIQAAAQ0AAAMSAAABAAAAAxoAAAEBAAADIgAAARIAAAMTAAABAgAAAxsAAAEBAAADIwAAARcAAAMUAAABAQAAAxwAAAEBAAADJAAAARwAAAMVAAABAwAAAx0AAAEBAAADJQAAAAAAAAIAAAABAwAACwAAAAEBAAAIAAAADUQBAAICAAABAAAACgAAAA1EAQACAgAAAQEAAAcAAAADAgAAAgAAAAEDAAALAAAAAQIAAAgAAAANfAEAAgIAAAEfAAAJAAAADXwBAAICAAABAQAABgAAAAMCAAACBAAAAQAAAAkAAAANsAEAAgAAAAEEAAALAAAADcQCAAICAAADAwAAAREAAAMEAAAM1AEAAgQAAAEBAAAHAAAAAwQAAAIEAAABAAAACQAAAA3UAQAMxAIAAQAAAAMIAAACCAAAAQYAAAkAAAANxAIAASAAAAIIAAAGAAAABAAAAA2kAgABEAAAAggAAAYAAAAEAAAAAgMAAAgAAAANpAIAARgAAAIIAAAGAAAABAAAAAMJAAACCQAAAgQAAAgAAAANRAIADFwCAAIJAAACBAAAAQEAAAYAAAAIAAAADaQCAAEgAAACCAAABgAAAAEAAAAFAAAAAf///wMEAAACBQAAAQoAAAYAAAADBQAAAgcAAAEBAAAHAAAAAwcAAAIHAAANuAIADMQCAAIIAAABAQAABgAAAAMIAAAM3AEAAQIAAAMBAAAAAAAAAgYAAAEBAAAGAAAAAwYAAAIGAAABDAAACQAAAA3oAgAAAAAAAQAAAAMGAAABAAAAAwgAAAIIAAABBgAACQAAAA08AAABIAAAAggAAAYAAAAEAAAADVwDAAEYAAACCAAABgAAAAQAAAABAQAABgAAAAMJAAABGAAAAggAAAYAAAACCQAABQAAAAIJAAABEgAACQAAAA1wAwACCAAAAQEAAAYAAAADCAAADPgCAAEDAAADAQAAAAAAAA=="), ch=>ch.charCodeAt(0));
+const el = id=>document.getElementById(id);
+const canvas=el("screen"), ctx=canvas.getContext("2d");
+const CELL=20, WIDTH=32, HEIGHT=20, SHIP_Y=18;
+const PHASE=1, PLAYER_X=2, SHOT_X=3, SHOT_Y=4, SCORE=5, REMAINING=7;
+const DRONE_X=16, DRONE_Y=24, ALIVE=32, DRONE_COUNT=6;
+let vm, running=false, ready=false, held=0, tapped=0, pointer=0, last=0;
+const keyMap={ArrowLeft:1,a:1,A:1,ArrowRight:2,d:2,D:2," ":4,f:4,F:4};
+
+function rect(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); }
+function draw() {
+  rect(0,0,canvas.width,canvas.height,"#101a27");
+  for(let y=0;y<HEIGHT;y++) {
+    for(let x=0;x<WIDTH;x++) {
+      if((x*13+y*7)%29===0) rect(x*CELL+8,y*CELL+8,2,2,"#365267");
+    }
+  }
+  // The colored drone, pulse and ship artwork is drawn from original pixel shapes.
+  for(let i=0;i<DRONE_COUNT;i++) if(vm.vm_read(ALIVE+i)) {
+    const x=vm.vm_read(DRONE_X+i)*CELL, y=vm.vm_read(DRONE_Y+i)*CELL;
+    rect(x+7,y+2,6,3,"#f8db94"); rect(x+4,y+5,12,8,"#da8a52");
+    rect(x+1,y+8,5,5,"#f0b765"); rect(x+14,y+8,5,5,"#f0b765");
+    rect(x+7,y+7,6,4,"#573f4d"); rect(x+8,y+13,4,3,"#e9b46b");
+  }
+  const py=vm.vm_read(SHOT_Y);
+  if(py>=0) {
+    const x=vm.vm_read(SHOT_X)*CELL, y=py*CELL;
+    rect(x+8,y+3,4,14,"#d4fce4");rect(x+9,y+1,2,2,"#8af1cf");
+  }
+  const x=vm.vm_read(PLAYER_X)*CELL, y=SHIP_Y*CELL;
+  rect(x+8,y+1,4,4,"#dcffe9");rect(x+5,y+5,10,9,"#80e7d6");
+  rect(x+1,y+10,5,6,"#3d9ca0");rect(x+14,y+10,5,6,"#3d9ca0");
+  rect(x+8,y+14,4,3,"#efb775");
+  el("score").textContent=String(vm.vm_read(SCORE)).padStart(2,"0");
+  el("remaining").textContent=String(vm.vm_read(REMAINING)).padStart(2,"0");
+}
+
+function fail(error) {
+  running=false;
+  el("status").textContent="Ошибка: "+error.message;
+  el("overlay").hidden=false;
+  el("message").textContent="Ошибка ВМ";
+  el("detail").textContent=error.message;
+}
+function restart() {
+  if(!ready) return;
+  if(vm.vm_run(8)!==0) { fail(new Error("VM restart failed"));return; }
+  held=0; tapped=0;pointer=0;last=0;
+  running=true; el("overlay").hidden=true;
+  el("restart").textContent="Заново";
+  draw();
+}
+function update(now) {
+  if(running) {
+    if(!last) last=now;
+    // At most one tick per frame; no catch-up burst after tab suspension.
+    if(now-last>=100) {
+      last=now;
+      const result=vm.vm_run(held|pointer|tapped);
+      tapped=0;
+      if(result!==0) { fail(new Error("VM status "+result)); }
+      else {
+        draw();
+        const phase=vm.vm_read(PHASE);
+        if(phase===2 || phase===3) {
+          running=false; el("overlay").hidden=false;
+          el("message").textContent=phase===2?"СЕКТОР ОЧИЩЕН":"ПАТРУЛЬ ПОТЕРЯН";
+          el("detail").textContent="Счёт: "+vm.vm_read(SCORE)+" · R — заново";
+          el("restart").textContent="Играть снова";
+        }
+      }
+    }
+  }
+  requestAnimationFrame(update);
+}
+
+function bindControl(id,bit) {
+  const button=el(id);
+  const release=()=>{pointer&=~bit;button.classList.remove("active");};
+  button.addEventListener("pointerdown",event=>{
+    event.preventDefault();
+    if(!running) return;
+    if(button.setPointerCapture) button.setPointerCapture(event.pointerId);
+    pointer|=bit;tapped|=bit;button.classList.add("active");
+  });
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
+}
+window.addEventListener("keydown",event=>{
+  if(event.key==="r"||event.key==="R") {event.preventDefault();if(!event.repeat)restart();return;}
+  if(event.key in keyMap) {
+    event.preventDefault();
+    if(running) {held|=keyMap[event.key];tapped|=keyMap[event.key];}
+  }
+});
+window.addEventListener("keyup",event=>{
+  if(event.key in keyMap) {event.preventDefault();held&=~keyMap[event.key];}
+});
+window.addEventListener("blur",()=>{held=0;pointer=0;tapped=0;});
+async function init() {
+  try {
+    const module=await WebAssembly.instantiate(wasmBytes);
+    vm=module.instance.exports;
+    vm.vm_reset();
+    for(let i=0;i<codeBytes.length;i++) if(vm.vm_load_byte(i,codeBytes[i])!==0) throw new Error("Cannot load bytecode");
+    if(vm.vm_set_length(codeBytes.length)!==0||vm.vm_run(0)!==0) throw new Error("VM initialisation failed");
+    draw();
+    ready=true;
+    for(const id of ["restart","left","right","fire"]) el(id).disabled=false;
+    el("restart").addEventListener("click",restart);
+    bindControl("left",1);bindControl("right",2);bindControl("fire",4);
+    el("status").textContent="C-ядро WebAssembly · игровая логика исполняется в ВМ";
+    requestAnimationFrame(update);
+  } catch(error) {fail(error);}
+}
+init();
+</script>
+</body>
+</html>
