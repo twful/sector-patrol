@@ -14,5 +14,8 @@ class TaskMachine(Machine):
             self.acc = self.memory.read(self.acc + args[0])
         elif op == "st":
             self.memory.write(args[0], self.acc)
+        elif op == "sgn":
+            value = self.memory.read(args[0])
+            self.acc = (value > 0) - (value < 0)
         else:
             super().execute(op, args)
